@@ -1,0 +1,17 @@
+{
+  "role_tracks": [],
+  "seniority_levels": [],
+  "locations": [],
+  "work_arrangements": [],
+  "salary_minimum": null,
+  "salary_currency": null,
+  "lookback_hours": null,
+  "schedule": null,
+  "timezone": null,
+  "maximum_results": null,
+  "target_companies": [],
+  "deal_breakers": [],
+  "weights": {"skills": 30, "delivery": 25, "scope": 20, "location_compensation": 15, "direction": 10},
+  "require_verified_original_publication": true,
+  "allow_automatic_submission": false
+}

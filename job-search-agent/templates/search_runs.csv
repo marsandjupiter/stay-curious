@@ -1,0 +1,1 @@
+run_id,started_at,ended_at,lookback_hours,run_status,sources_attempted,sources_succeeded,new_eligible,duplicates,excluded,errors,write_verified

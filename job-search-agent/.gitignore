@@ -1,0 +1,15 @@
+# Keep all populated or secret material outside the public tree.
+private/
+workspace/
+applications/
+resumes/
+logs/
+.env
+.env.*
+*.local.json
+*.local.csv
+*.docx
+*.pdf
+*.xlsx
+__pycache__/
+*.pyc
