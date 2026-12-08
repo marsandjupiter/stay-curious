@@ -1,0 +1,20 @@
+{
+  "name": "ask-tl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ask TL: a chatbot that answers questions from the Terra Linda High School website.",
+  "type": "module",
+  "scripts": {
+    "crawl": "node scripts/crawl.mjs",
+    "build": "node scripts/crawl.mjs --if-stale",
+    "test": "node scripts/selftest.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "cheerio": "^1.0.0",
+    "unpdf": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
