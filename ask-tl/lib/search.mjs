@@ -1,5 +1,5 @@
 // Small BM25 keyword search over page chunks. No dependencies, so it runs
-// the same way in the crawler, the Netlify Function and the self-test.
+// the same way in the crawler, the Cloudflare function and the self-test.
 
 const STOP = new Set(
   `a an and are as at be but by can do does for from has have how i if in is it its
@@ -47,19 +47,30 @@ export function chunkPages(pages, size = 1800) {
   return chunks;
 }
 
+// Inverted index: for each word, the chunks that contain it and how often.
+// A search then only visits chunks that share a word with the question,
+// which keeps each question well inside Cloudflare's per-request CPU limit.
 export function buildIndex(chunks) {
-  const docs = chunks.map((c) => {
+  const N = chunks.length;
+  const lens = new Uint32Array(N);
+  const postings = new Map(); // term -> [chunkIndex, count, chunkIndex, count, ...]
+  const tf = new Map();
+  for (let i = 0; i < N; i++) {
+    const c = chunks[i];
     // Titles and section names count three times: they are the best signal.
     const head = `${c.title} ${c.section}`;
     const toks = tokenize(`${head} ${head} ${head} ${c.text}`);
-    const tf = new Map();
+    lens[i] = toks.length;
+    tf.clear();
     for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
-    return { tf, len: toks.length };
-  });
-  const df = new Map();
-  for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) || 0) + 1);
-  const avgLen = docs.reduce((s, d) => s + d.len, 0) / Math.max(docs.length, 1);
-  return { chunks, docs, df, avgLen, N: docs.length };
+    for (const [t, f] of tf) {
+      const list = postings.get(t);
+      if (list) list.push(i, f); else postings.set(t, [i, f]);
+    }
+  }
+  let total = 0;
+  for (let i = 0; i < N; i++) total += lens[i];
+  return { chunks, lens, postings, avgLen: total / Math.max(N, 1), N };
 }
 
 // Everyday words people type, mapped to the words school websites use.
@@ -83,26 +94,32 @@ export function expandQuery(query) {
 }
 
 export function search(index, query, k = 8) {
-  const { chunks, docs, df, avgLen, N } = index;
+  const { chunks, lens, postings, avgLen, N } = index;
   const { base, all } = expandQuery(query);
-  const q = all;
-  if (!q.length || !N) return [];
+  if (!all.length || !N) return [];
   const k1 = 1.4, b = 0.75;
-  const scored = [];
-  for (let i = 0; i < N; i++) {
-    const d = docs[i];
-    let s = 0, matched = 0;
-    for (const t of q) {
-      const f = d.tf.get(t);
-      if (!f) continue;
-      const w = base.includes(t) ? 1 : 0.5; // synonyms count half
-      if (w === 1) matched++;
-      const idf = Math.log(1 + (N - df.get(t) + 0.5) / (df.get(t) + 0.5));
-      s += w * idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avgLen)));
+  const score = new Float64Array(N);
+  const matched = new Uint16Array(N);
+  const touched = [];
+  for (const t of all) {
+    const list = postings.get(t);
+    if (!list) continue;
+    const df = list.length / 2;
+    const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    const isBase = base.includes(t);
+    const w = isBase ? 1 : 0.5; // synonyms count half
+    for (let j = 0; j < list.length; j += 2) {
+      const i = list[j], f = list[j + 1];
+      if (score[i] === 0) touched.push(i);
+      if (isBase) matched[i]++;
+      score[i] += w * idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * lens[i]) / avgLen)));
     }
+  }
+  const scored = [];
+  for (const i of touched) {
     // Name-only entries (documents we couldn't read) rank below real content.
-    if (chunks[i].stub) s *= 0.6;
-    if (s > 0) scored.push({ i, s, coverage: base.length ? matched / base.length : 0 });
+    const s = chunks[i].stub ? score[i] * 0.6 : score[i];
+    scored.push({ i, s, coverage: base.length ? matched[i] / base.length : 0 });
   }
   scored.sort((a, b2) => b2.s - a.s);
   // At most 3 chunks from one page, so several pages get a chance.

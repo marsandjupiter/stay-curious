@@ -5,9 +5,10 @@
   "description": "Ask TL: a chatbot that answers questions from the Terra Linda High School website.",
   "type": "module",
   "scripts": {
-    "crawl": "node scripts/crawl.mjs",
-    "build": "node scripts/crawl.mjs --if-stale",
-    "test": "node scripts/selftest.mjs"
+    "crawl": "node scripts/crawl.mjs && node scripts/pack.mjs",
+    "build": "node scripts/crawl.mjs --if-stale && node scripts/pack.mjs",
+    "test": "node scripts/selftest.mjs",
+    "dev": "node scripts/pack.mjs && wrangler pages dev public --compatibility-date=2026-11-01"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -16,5 +17,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
   }
 }

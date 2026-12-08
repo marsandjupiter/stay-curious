@@ -3,7 +3,7 @@
 //
 //   npm run crawl              crawl now
 //   npm run build              crawl, but keep the existing file if the
-//                              crawl fails (used by the Netlify build)
+//                              crawl fails (used by the Cloudflare build)
 //
 // Settings (environment variables, all optional):
 //   SITE_URL     default https://terralinda.srcs.org/

@@ -13,7 +13,7 @@ short, complete, and link to the pages they came from.
    Slides that are shared publicly) and saves their text, so answers can include
    things like the actual bell times. PDFs that are scanned images (no text
    inside) are read by Claude directly when a question needs them.
-2. **Answering (per question).** The `/api/chat` Netlify Function finds the
+2. **Answering (per question).** The `/api/chat` Cloudflare Pages Function finds the
    8 most relevant passages with keyword search, then sends them with the question
    to Claude (`claude-opus-5-5`), which writes the answer with links. The answer
    streams into the page as it is written.
@@ -23,49 +23,52 @@ short, complete, and link to the pages they came from.
 
 ```
 public/index.html              the chat page (no build step)
-netlify/functions/chat.mjs     POST /api/chat (streams the answer)
-netlify/functions/refresh-index.mjs  optional nightly re-crawl
+functions/api/chat.js          /api/chat on Cloudflare (streams the answer)
 lib/chat.mjs                   prompt, retrieval and Claude call
 lib/search.mjs                 keyword (BM25) search
-scripts/crawl.mjs              website crawler
+scripts/crawl.mjs              website crawler (writes data/pages.json)
+scripts/pack.mjs               bundles data/pages.json into the function
 scripts/selftest.mjs           offline checks (npm test)
 ```
 
-## Deploy to Netlify
+The crawl runs during the Cloudflare build, and its result is bundled into the
+function, so nothing is read from disk while answering. The search index is
+built once when the function starts, which keeps each question well inside the
+free plan's 10 ms CPU limit per request.
 
-You need: a free Netlify account, and an Anthropic API key from
+## Deploy to Cloudflare Pages (free)
+
+You need: a free Cloudflare account (https://dash.cloudflare.com/sign-up), this
+code in a GitHub repository, and an Anthropic API key from
 https://console.anthropic.com/settings/keys (add a few dollars of credit).
 
-### Option A: from your computer with the Netlify CLI (about 5 minutes)
+1. In the Cloudflare dashboard, open **Workers & Pages**, click **Create**, pick
+   the **Pages** tab, then **Import an existing Git repository**.
+2. Connect your GitHub account and pick the repository (`stay-curious`), then
+   **Begin setup**.
+3. Fill in the build settings:
+   - **Project name:** anything, e.g. `ask-tl` (your site becomes
+     `ask-tl.pages.dev`)
+   - **Production branch:** `main`
+   - **Framework preset:** `None`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `public`
+   - **Root directory (advanced):** `ask-tl`
+4. Under **Environment variables (advanced)**, add `ANTHROPIC_API_KEY` with your
+   key as the value, and click **Encrypt** so it is stored as a secret.
+5. Click **Save and Deploy**. The build crawls the school website (1 to 3
+   minutes), then the site goes live.
 
-Requires Node.js 20 or newer (https://nodejs.org).
+If you forgot the key in step 4: **Settings > Variables and Secrets > Add**,
+type **Secret**, then **Deployments > ... > Retry deployment** on the latest one.
 
-```bash
-cd ask-tl
-npm install
-npx netlify-cli login                 # opens the browser to sign in
-npx netlify-cli init                  # choose "Create & configure a new site"
-npx netlify-cli env:set ANTHROPIC_API_KEY sk-ant-...your key...
-npx netlify-cli deploy --build --prod
-```
+Every push to `main` redeploys automatically. Cloudflare's free plan allows 500
+builds a month and 100,000 questions a day.
 
-The last command crawls the school website (1 to 3 minutes), then publishes the
-site and prints its URL.
+## Settings (Cloudflare variables)
 
-### Option B: from GitHub (re-deploys automatically when you push)
+Add these under **Settings > Variables and Secrets** in your Pages project.
 
-1. Put this folder in a GitHub repository.
-2. In Netlify: **Add new site > Import an existing project**, pick the repository.
-   If the app is in a subfolder (in `stay-curious` it's `ask-tl/`), set
-   **Base directory** to `ask-tl`. Leave the other build settings empty: they
-   come from `netlify.toml`.
-3. Before the first deploy finishes, go to **Site configuration > Environment
-   variables** and add `ANTHROPIC_API_KEY`. Then **Deploys > Trigger deploy**.
-
-> Netlify Drop (drag and drop a folder) won't work: it doesn't run the build
-> or the chat function.
-
-## Settings (Netlify environment variables)
 
 | Variable | Required | What it does |
 |---|---|---|
@@ -75,7 +78,6 @@ site and prints its URL.
 | `ASKTL_EFFORT` | no | `low` (default, fastest), `medium` or `high` (more thorough, slower). |
 | `ASKTL_MODEL` | no | Claude model, default `claude-opus-5-5`. |
 | `ASKTL_WEB_FALLBACK` | no | Set to `off` to never search the live site. |
-| `BUILD_HOOK_URL` | no | A Netlify build hook URL. If set, the site re-crawls the school website every night at about 2 AM Pacific. Create one under **Site configuration > Build & deploy > Build hooks**. |
 | `MAX_PAGES` | no | Crawl limit (default 600). |
 | `MAX_DOCS` | no | Linked documents to read (default 300). |
 
@@ -83,18 +85,18 @@ Changes to environment variables apply after the next deploy.
 
 ## Keeping the content current
 
-The index is rebuilt on every deploy. To refresh it: trigger a deploy in Netlify
-(**Deploys > Trigger deploy > Clear cache and deploy site**), or set
-`BUILD_HOOK_URL` for the nightly refresh. The page footer shows when the site was
-last indexed.
+The index is rebuilt on every deploy. To refresh it by hand: **Deployments**,
+then **...** next to the latest deployment, then **Retry deployment**. The page
+footer shows when the site was last indexed.
 
-## Updating an existing deploy
+**Nightly refresh (optional).** The repository has a GitHub Action
+(`.github/workflows/ask-tl-nightly-refresh.yml`) that rebuilds the site every
+night at about 2 AM Pacific, once you give it a deploy hook:
 
-- **Netlify CLI:** unzip the new version over your old folder (keep the
-  `.netlify` folder, which links it to your site), then run `npm install` and
-  `npx netlify-cli deploy --build --prod`.
-- **GitHub:** replace the files in your repository with the new ones and push.
-  Netlify redeploys on its own.
+1. In Cloudflare: your Pages project > **Settings > Builds > Deploy hooks >
+   Add deploy hook**. Name it `nightly`, branch `main`, and copy the URL.
+2. In GitHub: the repository > **Settings > Secrets and variables > Actions >
+   New repository secret**. Name `ASKTL_DEPLOY_HOOK`, value: the URL.
 
 The build log shows what was indexed, for example:
 `Saved 140 pages and 85 document links` and
@@ -104,8 +106,8 @@ The build log shows what was indexed, for example:
 ## Cost
 
 Each question costs roughly 3 to 6 cents of API usage with the default settings
-(more for long conversations or when the live-site search runs). Netlify's free
-plan covers the hosting for a demo.
+(more for long conversations or when the live-site search runs). Cloudflare's free
+plan covers the hosting.
 
 ## Run locally
 
@@ -113,7 +115,8 @@ plan covers the hosting for a demo.
 npm install
 npm run crawl                         # builds data/pages.json
 npm test                              # offline search checks, no API key needed
-npx netlify-cli dev                   # http://localhost:8888 (needs ANTHROPIC_API_KEY in your environment)
+echo "ANTHROPIC_API_KEY=sk-ant-..." > .dev.vars
+npm run dev                           # http://localhost:8788, in Cloudflare's runtime
 ```
 
 ## Notes
