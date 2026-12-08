@@ -56,7 +56,9 @@ site and prints its URL.
 
 1. Put this folder in a GitHub repository.
 2. In Netlify: **Add new site > Import an existing project**, pick the repository.
-   The build settings come from `netlify.toml`, so leave them as they are.
+   If the app is in a subfolder (in `stay-curious` it's `ask-tl/`), set
+   **Base directory** to `ask-tl`. Leave the other build settings empty: they
+   come from `netlify.toml`.
 3. Before the first deploy finishes, go to **Site configuration > Environment
    variables** and add `ANTHROPIC_API_KEY`. Then **Deploys > Trigger deploy**.
 
