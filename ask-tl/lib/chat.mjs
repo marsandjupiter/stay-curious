@@ -1,34 +1,23 @@
-// The chat logic, kept separate from the Netlify wrapper so it can be
+// The chat logic, kept separate from the Cloudflare wrapper so it can be
 // tested locally. Given the conversation so far, it finds the most relevant
 // pages of the school website and streams Claude's answer back.
+//
+// Runs on Cloudflare Pages Functions (Workers runtime) and in Node, so it
+// uses no Node-only modules. Settings come from the `settings` object
+// (Cloudflare environment variables, or process.env in Node).
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import { chunkPages, buildIndex, search, tokenize } from "./search.mjs";
 
-const MODEL = process.env.ASKTL_MODEL || "claude-opus-5-5";
-const EFFORT = process.env.ASKTL_EFFORT || "low"; // low | medium | high
 const MAX_TURNS = 10;
 const MAX_CHARS = 2000;
 
 // ---------- knowledge base ----------
 
-let KB = null;
-export function loadKnowledge(file) {
-  if (KB && !file) return KB;
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const candidates = file ? [file] : [
-    path.join(here, "..", "data", "pages.json"),
-    path.join(here, "..", "..", "data", "pages.json"),
-    path.join(process.cwd(), "data", "pages.json"),
-    path.join(process.env.LAMBDA_TASK_ROOT || "/var/task", "data", "pages.json"),
-  ];
-  let data = { site: "https://terralinda.srcs.org/", crawledAt: null, pages: [], documents: [] };
-  for (const c of candidates) {
-    try { data = JSON.parse(fs.readFileSync(c, "utf8")); break; } catch { /* try next */ }
-  }
+// Builds the search index from the crawl data (data/pages.json). On
+// Cloudflare this runs once when the function starts, not per question.
+export function buildKnowledge(data) {
+  data ||= { site: "https://terralinda.srcs.org/", crawledAt: null, pages: [], documents: [] };
   // The site map lists every page title, so it would match every question;
   // its contents are already in the system prompt's directory instead.
   const chunks = chunkPages(data.pages.filter((p) => !/\/site_?map$/i.test(p.url)));
@@ -51,8 +40,10 @@ export function loadKnowledge(file) {
       stub: true,
     })),
   ];
-  KB = { data, index: buildIndex([...chunks, ...docChunks]), host: new URL(data.site).hostname };
-  return KB;
+  const kb = { data, index: buildIndex([...chunks, ...docChunks]), host: new URL(data.site).hostname };
+  // The system prompt is the same for every question: build it once.
+  kb.system = systemPrompt(kb);
+  return kb;
 }
 
 // ---------- prompt ----------
@@ -134,16 +125,19 @@ export function retrieve(kb, messages) {
  *   { type: "done", sources }  finished; pages used as context
  *   { type: "error", message } something failed
  */
-export async function answer(rawMessages, send, { client } = {}) {
+export async function answer(rawMessages, send, { kb, client, settings = {} } = {}) {
   const messages = cleanMessages(rawMessages);
   if (!messages) return send({ type: "error", message: "Please type a question." });
 
-  const kb = loadKnowledge();
+  const opts = {
+    model: settings.ASKTL_MODEL || "claude-opus-5-5",
+    effort: settings.ASKTL_EFFORT || "low", // low | medium | high
+  };
   const hits = retrieve(kb, messages);
   // If the index has nothing that covers the question well, let Claude
   // search and read the live school site as well.
   const bestCoverage = Math.max(0, ...hits.slice(0, 3).map((h) => h.coverage));
-  const useWeb = process.env.ASKTL_WEB_FALLBACK !== "off" && (kb.data.pages.length === 0 || bestCoverage < 0.5);
+  const useWeb = settings.ASKTL_WEB_FALLBACK !== "off" && (kb.data.pages.length === 0 || bestCoverage < 0.5);
 
   const last = messages[messages.length - 1];
   const apiMessages = [
@@ -172,19 +166,19 @@ export async function answer(rawMessages, send, { client } = {}) {
     : undefined;
 
   if (apiMessages.at(-1).content.some((b) => b.type === "document")) send({ type: "status", text: "Reading a schedule/document from the TL website…" });
-  client ||= new Anthropic();
+  client ||= new Anthropic({ apiKey: settings.ANTHROPIC_API_KEY });
   let wrote = false;
   const emit = (e) => { if (e.type === "text") wrote = true; send(e); };
   try {
     try {
-      await run(client, kb, apiMessages, tools, emit);
+      await run(client, kb, apiMessages, tools, emit, opts);
     } catch (err) {
       // If an attached PDF couldn't be fetched, retry once without attachments.
       const attached = apiMessages.at(-1).content;
       if (wrote || !(err instanceof Anthropic.BadRequestError) || !attached.some((b) => b.type === "document")) throw err;
       console.warn("Retrying without attached PDFs:", err.message);
       apiMessages[apiMessages.length - 1] = { role: "user", content: attached.filter((b) => b.type !== "document") };
-      await run(client, kb, apiMessages, tools, emit);
+      await run(client, kb, apiMessages, tools, emit, opts);
     }
     const seen = new Set();
     const sources = hits.filter((h) => !seen.has(h.url) && seen.add(h.url)).slice(0, 5).map((h) => ({ title: h.title, url: h.url }));
@@ -199,15 +193,15 @@ export async function answer(rawMessages, send, { client } = {}) {
   }
 }
 
-async function run(client, kb, apiMessages, tools, send) {
+async function run(client, kb, apiMessages, tools, send, opts) {
   for (let round = 0; round < 3; round++) {
       const stream = client.beta.messages.stream({
-        model: MODEL,
+        model: opts.model,
         max_tokens: 8000,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        output_config: { effort: EFFORT },
-        system: systemPrompt(kb),
+        output_config: { effort: opts.effort },
+        system: kb.system,
         messages: apiMessages,
         ...(tools ? { tools } : {}),
       });

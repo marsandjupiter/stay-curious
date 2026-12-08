@@ -1,0 +1,26 @@
+# Re-crawls the Terra Linda website every night by asking Cloudflare Pages to
+# rebuild Ask TL. Optional: it does nothing until you add a repository secret
+# named ASKTL_DEPLOY_HOOK holding a Cloudflare Pages deploy hook URL
+# (see ask-tl/README.md, "Keeping the content current").
+name: Ask TL nightly refresh
+
+on:
+  schedule:
+    - cron: "0 10 * * *" # 10:00 UTC = 2-3 AM Pacific
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages rebuild
+        env:
+          HOOK: ${{ secrets.ASKTL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "ASKTL_DEPLOY_HOOK secret not set; skipping."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"

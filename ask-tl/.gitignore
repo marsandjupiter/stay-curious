@@ -1,4 +1,6 @@
 node_modules/
-.netlify/
+.wrangler/
 data/pages.json
+data/kb.mjs
 .env
+.dev.vars

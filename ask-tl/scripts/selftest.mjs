@@ -1,8 +1,13 @@
 // Offline checks: search quality on sample questions, and the chat flow with
 // a stand-in for the Claude API. Run with: npm test
-import { loadKnowledge, retrieve, answer } from "../lib/chat.mjs";
+import fs from "node:fs";
+import { buildKnowledge, retrieve, answer } from "../lib/chat.mjs";
 
-const kb = loadKnowledge();
+let data = null;
+try { data = JSON.parse(fs.readFileSync(new URL("../data/pages.json", import.meta.url), "utf8")); } catch {
+  console.log("No data/pages.json yet (run npm run crawl). Testing with an empty index.");
+}
+const kb = buildKnowledge(data);
 console.log(`Index: ${kb.data.pages.length} pages, ${kb.data.documents.length} documents, ${kb.index.N} chunks, crawled ${kb.data.crawledAt}\n`);
 
 const questions = process.argv.slice(2).length ? process.argv.slice(2) : [
@@ -34,7 +39,7 @@ const fake = {
   } } },
 };
 const out = [];
-await answer([{ role: "user", content: "What time does school start?" }], (e) => out.push(e), { client: fake });
+await answer([{ role: "user", content: "What time does school start?" }], (e) => out.push(e), { kb, client: fake, settings: process.env });
 console.log("\nEvents:", JSON.stringify(out));
 console.log("Model:", captured.model, "| effort:", captured.output_config.effort, "| tools:", captured.tools?.map((t) => t.name) ?? "none");
 console.log("System prompt length:", captured.system[0].text.length, "chars");
