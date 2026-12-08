@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask TL · Terra Linda High School Q&amp;A</title>
+<meta name="description" content="Ask questions about Terra Linda High School and get answers from the school website, with links.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231c3f94'/><text x='32' y='42' font-family='Arial' font-size='26' font-weight='700' text-anchor='middle' fill='%23f5c242'>TL</text></svg>">
+<style>
+  :root {
+    --navy: #1c3f94; --navy-dark: #132c6b; --gold: #f5c242;
+    --bg: #f4f6fb; --card: #fff; --text: #1d2433; --muted: #5d6679; --line: #e2e6ef;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); display: flex; flex-direction: column; }
+  header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--gold); color: var(--navy-dark); font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  header h1 { font-size: 1.15rem; margin: 0; }
+  header p { margin: 0; font-size: .82rem; opacity: .85; }
+  header .new { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-size: .85rem; }
+  header .new:hover { background: rgba(255,255,255,.12); }
+  main { flex: 1; overflow-y: auto; padding: 24px 16px 8px; }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  .welcome { text-align: center; padding: 24px 8px 8px; }
+  .welcome h2 { font-size: 1.6rem; margin: 0 0 6px; color: var(--navy-dark); }
+  .welcome p { color: var(--muted); margin: 0 0 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; font: inherit; font-size: .9rem; color: var(--navy-dark); }
+  .chip:hover { border-color: var(--navy); background: #eef2fb; }
+  .msg { display: flex; margin: 14px 0; }
+  .msg.user { justify-content: flex-end; }
+  .bubble { max-width: 88%; padding: 12px 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); overflow-wrap: anywhere; }
+  .msg.user .bubble { background: var(--navy); color: #fff; border-color: var(--navy); white-space: pre-wrap; }
+  .bubble p { margin: .4em 0; } .bubble p:first-child { margin-top: 0; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul, .bubble ol { margin: .4em 0; padding-left: 1.3em; }
+  .bubble li { margin: .2em 0; }
+  .bubble h1, .bubble h2, .bubble h3 { font-size: 1.02rem; margin: .8em 0 .3em; }
+  .bubble a { color: var(--navy); font-weight: 600; }
+  .bubble table { border-collapse: collapse; margin: .5em 0; font-size: .92rem; }
+  .bubble td, .bubble th { border: 1px solid var(--line); padding: 4px 8px; }
+  .status { color: var(--muted); font-size: .9rem; display: flex; align-items: center; gap: 8px; }
+  .dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--navy); margin-right: 3px; animation: blink 1.2s infinite both; }
+  .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+  .sources { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: .82rem; color: var(--muted); }
+  .sources a { font-weight: 500; margin-right: 10px; display: inline-block; }
+  .error { color: #a12020; }
+  footer { padding: 10px 16px 16px; background: linear-gradient(transparent, var(--bg) 30%); }
+  form { display: flex; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; box-shadow: 0 4px 18px rgba(20,40,90,.06); }
+  textarea { flex: 1; border: 0; resize: none; font: inherit; padding: 8px; outline: none; max-height: 160px; background: transparent; color: inherit; }
+  button.send { background: var(--navy); color: #fff; border: 0; border-radius: 10px; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.send:disabled { opacity: .5; cursor: default; }
+  .note { text-align: center; font-size: .75rem; color: var(--muted); margin-top: 8px; }
+  .note a { color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">TL</div>
+  <div>
+    <h1>Ask TL</h1>
+    <p>Answers from the Terra Linda High School website</p>
+  </div>
+  <button class="new" id="newChat" type="button">New chat</button>
+</header>
+
+<main id="scroller">
+  <div class="wrap" id="log">
+    <section class="welcome" id="welcome">
+      <h2>What would you like to know?</h2>
+      <p>Ask about schedules, counseling, athletics, enrollment, staff and more. Answers link to the school's pages.</p>
+      <div class="chips" id="chips"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <form id="form">
+      <textarea id="input" rows="1" placeholder="Ask a question about Terra Linda High School…" aria-label="Your question" maxlength="2000"></textarea>
+      <button class="send" id="send" type="submit">Ask</button>
+    </form>
+    <div class="note" id="note">Unofficial demo. Answers are generated by AI from <a href="https://terralinda.srcs.org/" target="_blank" rel="noopener">terralinda.srcs.org</a> and can be wrong or out of date, so check the linked page.</div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script>
+const SUGGESTIONS = [
+  "What are the school's bell schedule and start times?",
+  "How do I contact my student's counselor?",
+  "How does my student sign up for a sport?",
+  "Where do I log in to Aeries?",
+  "What's the school's address and main office phone?",
+  "What programs like AVID does TL offer?",
+];
+const $ = (id) => document.getElementById(id);
+const log = $("log"), input = $("input"), sendBtn = $("send"), scroller = $("scroller");
+let history = [];
+let busy = false;
+let passcode = sessionStorage.getItem("asktl-passcode") || "";
+
+for (const s of SUGGESTIONS) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = s;
+  b.onclick = () => ask(s);
+  $("chips").appendChild(b);
+}
+
+fetch("/api/chat").then((r) => r.json()).then((info) => {
+  if (info.crawledAt) {
+    const d = new Date(info.crawledAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    $("note").insertAdjacentHTML("beforeend", ` Site content indexed ${d} (${info.pages} pages).`);
+  }
+}).catch(() => {});
+
+function render(md) {
+  const html = DOMPurify.sanitize(marked.parse(md || ""), { ADD_ATTR: ["target"] });
+  const div = document.createElement("div");
+  div.innerHTML = html;
+  div.querySelectorAll("a").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+  return div.innerHTML;
+}
+
+function addMessage(role) {
+  $("welcome")?.remove();
+  const row = document.createElement("div");
+  row.className = `msg ${role}`;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  row.appendChild(bubble);
+  log.appendChild(row);
+  return bubble;
+}
+
+const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
+const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
+
+async function ask(question) {
+  question = question.trim();
+  if (!question || busy) return;
+  busy = true; sendBtn.disabled = true;
+  input.value = ""; autosize();
+
+  addMessage("user").textContent = question;
+  history.push({ role: "user", content: question });
+  const bubble = addMessage("assistant");
+  bubble.innerHTML = `<div class="status"><span class="dots"><span></span><span></span><span></span></span><span>Looking through the TL website…</span></div>`;
+  toBottom();
+
+  let text = "", sources = [], failed = false;
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: history, passcode }),
+    });
+    if (res.status === 401) {
+      const code = prompt("This demo needs a passcode:");
+      history.pop(); bubble.parentElement.remove(); log.lastChild?.remove();
+      busy = false; sendBtn.disabled = false;
+      if (code) { passcode = code; sessionStorage.setItem("asktl-passcode", code); return ask(question); }
+      return;
+    }
+    if (!res.ok || !res.body) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Request failed (${res.status})`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop();
+      for (const part of parts) {
+        const line = part.split("\n").find((l) => l.startsWith("data: "));
+        if (!line) continue;
+        const ev = JSON.parse(line.slice(6));
+        const stick = nearBottom();
+        if (ev.type === "status" && !text) {
+          bubble.querySelector(".status span:last-child").textContent = ev.text;
+        } else if (ev.type === "text") {
+          text += ev.text;
+          bubble.innerHTML = render(text);
+        } else if (ev.type === "done") {
+          sources = ev.sources || [];
+        } else if (ev.type === "error") {
+          failed = true;
+          bubble.innerHTML = (text ? render(text) : "") + `<p class="error">${DOMPurify.sanitize(ev.message)}</p>`;
+        }
+        if (stick) toBottom();
+      }
+    }
+  } catch (e) {
+    failed = true;
+    bubble.innerHTML = `<p class="error">${DOMPurify.sanitize(e.message || "Something went wrong.")}</p>`;
+  }
+
+  if (text && !failed) {
+    history.push({ role: "assistant", content: text });
+    // Show the pages that were searched, unless the answer already lists sources.
+    if (sources.length && !/sources:/i.test(text)) {
+      bubble.insertAdjacentHTML("beforeend", `<div class="sources">Related pages: ${sources.map((s) =>
+        `<a href="${DOMPurify.sanitize(s.url)}" target="_blank" rel="noopener">${DOMPurify.sanitize(s.title)}</a>`).join("")}</div>`);
+    }
+  } else {
+    history.pop(); // let the user retry the same question
+  }
+  busy = false; sendBtn.disabled = false; input.focus();
+}
+
+function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(input.value); }
+});
+$("form").addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
+$("newChat").onclick = () => location.reload();
+input.focus();
+</script>
+</body>
+</html>
