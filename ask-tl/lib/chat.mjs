@@ -105,13 +105,41 @@ export function cleanMessages(raw) {
   return merged;
 }
 
-export function retrieve(kb, messages) {
+// ---------- parent profile (grade) ----------
+
+const GRADES = {
+  9: { name: "9th grader (freshman)", words: "freshman freshmen 9th ninth" },
+  10: { name: "10th grader (sophomore)", words: "sophomore sophomores 10th tenth" },
+  11: { name: "11th grader (junior)", words: "junior juniors 11th eleventh" },
+  12: { name: "12th grader (senior)", words: "senior seniors 12th twelfth graduation" },
+};
+
+// The page sends only the grade and, optionally, the counselor's name: never
+// the student's name or ID, which stay on the parent's device.
+export function cleanProfile(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const grade = Number(raw.grade);
+  if (!GRADES[grade]) return null;
+  const now = new Date();
+  const schoolYearEnd = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear(); // year turns over in July
+  const counselor = typeof raw.counselor === "string" ? raw.counselor.replace(/[^\p{L} .'-]/gu, "").slice(0, 40).trim() : "";
+  return { grade, classOf: schoolYearEnd + 12 - grade, counselor };
+}
+
+function profileNote(profile) {
+  if (!profile) return "";
+  const g = GRADES[profile.grade];
+  return `About the person asking: a parent of a ${g.name}, Class of ${profile.classOf}${profile.counselor ? `, whose counselor is ${profile.counselor}` : ""}. When it matters, focus the answer on what applies to this grade (events, deadlines, tests, requirements) and say so, e.g. "For 10th graders…". If the website has nothing specific to this grade, give the general answer. Don't mention the grade when it's irrelevant to the question.\n\n`;
+}
+
+export function retrieve(kb, messages, profile = null) {
   const users = messages.filter((m) => m.role === "user");
   const question = users[users.length - 1].content;
-  let hits = search(kb.index, question, 8);
+  const boost = profile ? `${GRADES[profile.grade].words} class ${profile.classOf}` : "";
+  let hits = search(kb.index, question, 8, { boost });
   // Follow-up questions ("what about juniors?") borrow the previous question's terms.
   if (users.length > 1 && (hits.length < 4 || tokenize(question).length < 4)) {
-    const more = search(kb.index, `${question} ${users[users.length - 2].content}`, 8);
+    const more = search(kb.index, `${question} ${users[users.length - 2].content}`, 8, { boost });
     const seen = new Set(hits.map((h) => h.url + h.text.slice(0, 40)));
     for (const h of more) if (hits.length < 8 && !seen.has(h.url + h.text.slice(0, 40))) hits.push(h);
   }
@@ -125,7 +153,7 @@ export function retrieve(kb, messages) {
  *   { type: "done", sources }  finished; pages used as context
  *   { type: "error", message } something failed
  */
-export async function answer(rawMessages, send, { kb, client, settings = {} } = {}) {
+export async function answer(rawMessages, send, { kb, client, settings = {}, profile: rawProfile } = {}) {
   const messages = cleanMessages(rawMessages);
   if (!messages) return send({ type: "error", message: "Please type a question." });
 
@@ -133,7 +161,8 @@ export async function answer(rawMessages, send, { kb, client, settings = {} } = 
     model: settings.ASKTL_MODEL || "claude-opus-5-5",
     effort: settings.ASKTL_EFFORT || "low", // low | medium | high
   };
-  const hits = retrieve(kb, messages);
+  const profile = cleanProfile(rawProfile);
+  const hits = retrieve(kb, messages, profile);
   // If the index has nothing that covers the question well, let Claude
   // search and read the live school site as well.
   const bestCoverage = Math.max(0, ...hits.slice(0, 3).map((h) => h.coverage));
@@ -153,7 +182,7 @@ export async function answer(rawMessages, send, { kb, client, settings = {} } = 
           title: hits.find((h) => h.scannedPdf === url).title,
           context: `Linked from the school website page ${hits.find((h) => h.scannedPdf === url).foundOn}. Document URL: ${hits.find((h) => h.scannedPdf === url).url}`,
         })),
-        { type: "text", text: `Website excerpts that may be relevant:\n\n${contextBlock(hits)}\n\n---\n\nQuestion: ${last.content}` },
+        { type: "text", text: `${profileNote(profile)}Website excerpts that may be relevant:\n\n${contextBlock(hits)}\n\n---\n\nQuestion: ${last.content}` },
       ],
     },
   ];

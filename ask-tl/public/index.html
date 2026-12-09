@@ -13,13 +13,14 @@
     --radius: 14px;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); display: flex; flex-direction: column; }
   header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
   .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--gold); color: var(--navy-dark); font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
   header h1 { font-size: 1.15rem; margin: 0; }
   header p { margin: 0; font-size: .82rem; opacity: .85; }
-  header .new { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-size: .85rem; }
+  header .new { margin-left: auto; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-size: .85rem; white-space: nowrap; }
   header .new:hover { background: rgba(255,255,255,.12); }
   main { flex: 1; overflow-y: auto; padding: 24px 16px 8px; }
   .wrap { max-width: 780px; margin: 0 auto; }
@@ -48,12 +49,69 @@
   .sources a { font-weight: 500; margin-right: 10px; display: inline-block; }
   .error { color: #a12020; }
   footer { padding: 10px 16px 16px; background: linear-gradient(transparent, var(--bg) 30%); }
-  form { display: flex; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; box-shadow: 0 4px 18px rgba(20,40,90,.06); }
+  #form { display: flex; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; box-shadow: 0 4px 18px rgba(20,40,90,.06); }
   textarea { flex: 1; border: 0; resize: none; font: inherit; padding: 8px; outline: none; max-height: 160px; background: transparent; color: inherit; }
   button.send { background: var(--navy); color: #fff; border: 0; border-radius: 10px; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; }
   button.send:disabled { opacity: .5; cursor: default; }
   .note { text-align: center; font-size: .75rem; color: var(--muted); margin-top: 8px; }
   .note a { color: inherit; }
+
+  /* Parent tools: student switcher, absence report, contacts */
+  .toolbar { background: var(--navy-dark); padding: 8px 16px; }
+  .toolbar .wrap { display: flex; gap: 8px; align-items: center; }
+  .toolbar .tbtn { white-space: nowrap; }
+  .tbtn.student { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 420px) { .tbtn { padding: 7px 11px; font-size: .84rem; } }
+  .tbtn { font: inherit; font-size: .88rem; border-radius: 999px; padding: 7px 14px; cursor: pointer; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; }
+  .tbtn:hover { background: rgba(255,255,255,.12); }
+  .tbtn.primary { background: var(--gold); color: var(--navy-dark); border-color: var(--gold); font-weight: 700; }
+  .tbtn.primary:hover { filter: brightness(1.05); }
+  .spacer { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 0 auto 18px; text-align: left; max-width: 640px; }
+  .card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--navy-dark); }
+  .card p { margin: 0 0 10px; color: var(--muted); font-size: .92rem; }
+  .linkrow { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
+  .linkrow a { color: var(--navy); font-weight: 600; }
+  .chips + .chips { margin-top: 10px; }
+  .chip.grade { border-color: var(--gold); background: #fffaf0; }
+  dialog { border: 0; border-radius: var(--radius); padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; box-shadow: 0 20px 60px rgba(10,20,50,.35); color: var(--text); }
+  dialog::backdrop { background: rgba(15,25,55,.5); }
+  .dlg { padding: 18px 20px 20px; }
+  .dlg h2 { margin: 0 0 4px; font-size: 1.15rem; color: var(--navy-dark); }
+  .dlg .sub { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
+  .dlg .x { float: right; background: none; border: 0; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 0 4px; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: .88rem; font-weight: 600; flex: 1; min-width: 140px; }
+  .field input, .field select, .field textarea { font: inherit; font-weight: 400; font-size: .95rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: inherit; }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .field small { font-weight: 400; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .seg label { position: relative; flex: 1; text-align: center; padding: 8px 6px; cursor: pointer; font-size: .9rem; border-left: 1px solid var(--line); }
+  .seg label:first-child { border-left: 0; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label:has(input:checked) { background: var(--navy); color: #fff; font-weight: 600; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: -2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .btn { font: inherit; font-size: .95rem; font-weight: 600; border-radius: 10px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--navy); background: var(--navy); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.alt { background: #fff; color: var(--navy); }
+  .btn.ghost { border-color: var(--line); background: #fff; color: var(--text); font-weight: 500; }
+  .btn.danger { border-color: #e5b4b4; background: #fff; color: #a12020; font-weight: 500; }
+  .btn[aria-disabled="true"] { opacity: .5; }
+  .preview { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .88rem; margin: 4px 0 12px; max-height: 220px; overflow-y: auto; }
+  .script { font-size: .85rem; color: var(--muted); margin-top: 10px; }
+  .warn { color: #a12020; font-size: .85rem; margin: 6px 0 0; }
+  .kids { list-style: none; padding: 0; margin: 0 0 14px; }
+  .kids li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  .kids li.active { border-color: var(--navy); background: #eef2fb; }
+  .kids li .who { flex: 1; }
+  .kids li .who small { display: block; color: var(--muted); }
+  .kids li button { font: inherit; font-size: .85rem; background: none; border: 0; color: var(--navy); cursor: pointer; font-weight: 600; padding: 4px 6px; }
+  .contact { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .contact:first-of-type { border-top: 0; }
+  .contact .who { flex: 1; min-width: 180px; }
+  .contact .who small { display: block; color: var(--muted); }
+  .contact a { color: var(--navy); font-weight: 600; font-size: .9rem; }
+  .privacy { font-size: .8rem; color: var(--muted); margin: 10px 0 0; }
 </style>
 </head>
 <body>
@@ -65,16 +123,107 @@
   </div>
   <button class="new" id="newChat" type="button">New chat</button>
 </header>
+<nav class="toolbar" aria-label="Parent tools">
+  <div class="wrap">
+    <button class="tbtn student" id="studentBtn" type="button">Add student</button>
+    <span class="spacer"></span>
+    <button class="tbtn" id="contactsBtn" type="button">Contacts</button>
+    <button class="tbtn primary" id="absenceBtn" type="button">Report absence</button>
+  </div>
+</nav>
 
 <main id="scroller">
   <div class="wrap" id="log">
-    <section class="welcome" id="welcome">
-      <h2>What would you like to know?</h2>
-      <p>Ask about schedules, counseling, athletics, enrollment, staff and more. Answers link to the school's pages.</p>
-      <div class="chips" id="chips"></div>
-    </section>
+    <section class="welcome" id="welcome"></section>
   </div>
 </main>
+
+<!-- Student profiles: saved only in this browser (localStorage). -->
+<dialog id="studentDlg" aria-labelledby="studentTitle">
+  <form class="dlg" id="studentForm" method="dialog">
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+    <h2 id="studentTitle">Your students</h2>
+    <p class="sub">Add your student's grade to get answers about their year, their counselor, and one-tap absence reports.</p>
+    <ul class="kids" id="kidList"></ul>
+    <div id="kidEditor">
+      <input type="hidden" id="kidId">
+      <div class="row">
+        <label class="field">First name <input id="kidFirst" autocomplete="off" maxlength="40" required></label>
+        <label class="field">Last name <input id="kidLast" autocomplete="off" maxlength="40" required></label>
+      </div>
+      <div class="row">
+        <label class="field">Grade
+          <select id="kidGrade" required>
+            <option value="">Choose…</option>
+            <option value="9">9th grade (freshman)</option>
+            <option value="10">10th grade (sophomore)</option>
+            <option value="11">11th grade (junior)</option>
+            <option value="12">12th grade (senior)</option>
+          </select>
+        </label>
+        <label class="field">Student ID <small>Optional, added to absence notes</small><input id="kidSid" inputmode="numeric" autocomplete="off" maxlength="12"></label>
+      </div>
+      <p class="sub" id="kidCounselor"></p>
+      <div class="actions">
+        <button class="btn" type="submit" id="kidSave">Save student</button>
+        <button class="btn ghost" type="button" id="kidCancel">Cancel</button>
+        <span class="spacer"></span>
+        <button class="btn danger" type="button" id="kidDelete">Remove</button>
+      </div>
+    </div>
+    <div class="actions" id="kidListActions">
+      <button class="btn alt" type="button" id="kidAdd">Add another student</button>
+    </div>
+    <p class="privacy">Saved only on this device. Questions you ask send just the grade and counselor's name, never your student's name or ID.</p>
+  </form>
+</dialog>
+
+<!-- Absence / late arrival / early pickup report -->
+<dialog id="absenceDlg" aria-labelledby="absenceTitle">
+  <form class="dlg" id="absenceForm" method="dialog">
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+    <h2 id="absenceTitle">Report an absence</h2>
+    <p class="sub">Fills in a note for the TL attendance office. You send it from your own email or phone.</p>
+    <label class="field" id="absKidField">Student <select id="absKid"></select></label>
+    <div class="seg" role="radiogroup" aria-label="Type">
+      <label><input type="radio" name="absType" value="absent" checked>Absent</label>
+      <label><input type="radio" name="absType" value="late">Arriving late</label>
+      <label><input type="radio" name="absType" value="early">Leaving early</label>
+    </div>
+    <div class="row">
+      <label class="field">Date <input type="date" id="absDate" required></label>
+      <label class="field" id="absEndField">Through <small>Optional, for more than one day</small><input type="date" id="absEnd"></label>
+      <label class="field" id="absTimeField" hidden><span id="absTimeLabel">Time</span><input type="time" id="absTime"></label>
+    </div>
+    <div class="row">
+      <label class="field">Reason <select id="absReason"></select></label>
+    </div>
+    <label class="field">Note <small>Optional</small><textarea id="absNote" maxlength="500" rows="2"></textarea></label>
+    <div class="row">
+      <label class="field">Your name <input id="parentName" autocomplete="name" maxlength="60" required></label>
+      <label class="field">Your phone <small>Optional</small><input id="parentPhone" type="tel" autocomplete="tel" maxlength="20"></label>
+    </div>
+    <div class="field" style="margin-bottom:0">Message</div>
+    <div class="preview" id="absPreview" aria-live="polite"></div>
+    <div class="actions">
+      <a class="btn" id="absEmail" href="#">Email attendance</a>
+      <a class="btn alt" id="absCall" href="#">Call attendance</a>
+      <button class="btn ghost" type="button" id="absCopy">Copy message</button>
+    </div>
+    <p class="warn" id="absWarn" hidden></p>
+    <p class="script" id="absScript"></p>
+  </form>
+</dialog>
+
+<!-- Contacts -->
+<dialog id="contactsDlg" aria-labelledby="contactsTitle">
+  <div class="dlg">
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+    <h2 id="contactsTitle">Contacts</h2>
+    <p class="sub">From the Terra Linda website. Tap to call or email.</p>
+    <div id="contactList"></div>
+  </div>
+</dialog>
 
 <footer>
   <div class="wrap">
@@ -88,13 +237,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script src="school.js"></script>
 <script>
+const SCHOOL = window.TL_SCHOOL;
 const SUGGESTIONS = [
   "What are the school's bell schedule and start times?",
-  "How do I contact my student's counselor?",
   "How does my student sign up for a sport?",
   "Where do I log in to Aeries?",
-  "What's the school's address and main office phone?",
+  "What's on the school calendar this month?",
   "What programs like AVID does TL offer?",
 ];
 const $ = (id) => document.getElementById(id);
@@ -102,13 +252,320 @@ const log = $("log"), input = $("input"), sendBtn = $("send"), scroller = $("scr
 let history = [];
 let busy = false;
 let passcode = sessionStorage.getItem("asktl-passcode") || "";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-for (const s of SUGGESTIONS) {
-  const b = document.createElement("button");
-  b.className = "chip"; b.type = "button"; b.textContent = s;
-  b.onclick = () => ask(s);
-  $("chips").appendChild(b);
+// ---------- saved students (this device only) ----------
+
+const STORE = "asktl-profile-v1";
+function loadState() {
+  try { return { kids: [], activeId: null, parent: { name: "", phone: "" }, ...JSON.parse(localStorage.getItem(STORE) || "{}") }; }
+  catch { return { kids: [], activeId: null, parent: { name: "", phone: "" } }; }
 }
+let state = loadState();
+function saveState() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private mode */ } }
+const activeKid = () => state.kids.find((k) => k.id === state.activeId) || state.kids[0] || null;
+const gradeInfo = (kid) => (kid ? SCHOOL.grades[kid.grade] : null);
+
+// Counselors are assigned by last name; ranges compare by prefix ("Rn", "Ro").
+function counselorFor(lastName) {
+  const key = String(lastName || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase();
+  if (!key) return null;
+  return SCHOOL.counselors.find((c) => {
+    const from = c.from.toUpperCase(), to = c.to.toUpperCase();
+    return key.slice(0, from.length) >= from && key.slice(0, to.length) <= to;
+  }) || null;
+}
+
+function profileForServer() {
+  const kid = activeKid();
+  if (!kid) return null;
+  return { grade: Number(kid.grade), counselor: counselorFor(kid.last)?.name || "" };
+}
+
+function refreshToolbar() {
+  const kid = activeKid();
+  $("studentBtn").textContent = kid ? `${kid.first} · ${kid.grade}th grade ▾` : "Add student";
+  $("studentBtn").setAttribute("aria-label", kid ? `Student: ${kid.first}, ${gradeInfo(kid).label}. Change student` : "Add your student");
+  input.placeholder = kid
+    ? `Ask about ${kid.first}'s ${gradeInfo(kid).label} year, schedules, sports…`
+    : "Ask a question about Terra Linda High School…";
+}
+
+function chip(text, extraClass = "") {
+  const b = document.createElement("button");
+  b.className = `chip ${extraClass}`.trim(); b.type = "button"; b.textContent = text;
+  b.onclick = () => ask(text);
+  return b;
+}
+
+function renderWelcome() {
+  const w = $("welcome");
+  if (!w) return;
+  const kid = activeKid();
+  const g = gradeInfo(kid);
+  w.innerHTML = "";
+  if (kid) {
+    const c = counselorFor(kid.last);
+    w.insertAdjacentHTML("beforeend", `
+      <h2>What would you like to know?</h2>
+      <p>Answers are tailored for ${esc(kid.first)}'s ${esc(g.label)} year and link to the school's pages.</p>
+      <div class="card">
+        <h3>For ${esc(g.label)}</h3>
+        ${c ? `<p>${esc(kid.first)}'s counselor is <strong>${esc(c.name)}</strong> (<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>)${c.note ? `, ${esc(c.note)}` : ""}.</p>` : ""}
+        <div class="linkrow">${g.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
+      </div>
+      <div class="chips" id="gradeChips"></div>
+      <div class="chips" id="chips"></div>`);
+    for (const q of g.questions) $("gradeChips").appendChild(chip(q, "grade"));
+  } else {
+    w.insertAdjacentHTML("beforeend", `
+      <h2>What would you like to know?</h2>
+      <p>Ask about schedules, counseling, athletics, enrollment, staff and more. Answers link to the school's pages.</p>
+      <div class="card">
+        <h3>Make it about your student</h3>
+        <p>Add your student's grade to get answers for their year, see their counselor, and report absences in one tap.</p>
+        <button class="btn" type="button" id="welcomeAdd">Add your student</button>
+      </div>
+      <div class="chips" id="chips"></div>`);
+    $("welcomeAdd").onclick = () => openStudents(true);
+  }
+  for (const s of SUGGESTIONS) $("chips").appendChild(chip(s));
+}
+
+// ---------- student dialog ----------
+
+const studentDlg = $("studentDlg");
+let afterStudentSaved = null;
+
+function renderKidList() {
+  const list = $("kidList");
+  list.innerHTML = "";
+  for (const k of state.kids) {
+    const li = document.createElement("li");
+    li.className = k.id === activeKid()?.id ? "active" : "";
+    const c = counselorFor(k.last);
+    li.innerHTML = `<span class="who"><strong>${esc(k.first)} ${esc(k.last)}</strong><small>${esc(gradeInfo(k).label)}${c ? ` · Counselor: ${esc(c.name)}` : ""}</small></span>`;
+    if (k.id !== activeKid()?.id) {
+      const use = document.createElement("button");
+      use.type = "button"; use.textContent = "Switch to";
+      use.onclick = () => { state.activeId = k.id; saveState(); refreshAll(); studentDlg.close(); };
+      li.appendChild(use);
+    }
+    const edit = document.createElement("button");
+    edit.type = "button"; edit.textContent = "Edit";
+    edit.onclick = () => showEditor(k);
+    li.appendChild(edit);
+    list.appendChild(li);
+  }
+  list.hidden = !state.kids.length;
+}
+
+function showEditor(kid) {
+  $("kidEditor").hidden = false;
+  $("kidListActions").hidden = true;
+  $("kidId").value = kid?.id || "";
+  $("kidFirst").value = kid?.first || "";
+  $("kidLast").value = kid?.last || "";
+  $("kidGrade").value = kid?.grade || "";
+  $("kidSid").value = kid?.sid || "";
+  $("kidDelete").hidden = !kid;
+  $("kidCancel").hidden = !state.kids.length;
+  updateCounselorHint();
+  $("kidFirst").focus();
+}
+
+function hideEditor() {
+  $("kidEditor").hidden = true;
+  $("kidListActions").hidden = false;
+}
+
+function updateCounselorHint() {
+  const c = counselorFor($("kidLast").value);
+  $("kidCounselor").textContent = c ? `Counselor (${SCHOOL.counselorsYear}, by last name): ${c.name}, ${c.email}` : "";
+}
+
+function openStudents(addNew = false, then = null) {
+  afterStudentSaved = then;
+  renderKidList();
+  if (addNew || !state.kids.length) showEditor(null); else hideEditor();
+  studentDlg.showModal();
+}
+
+$("kidLast").addEventListener("input", updateCounselorHint);
+$("kidAdd").onclick = () => showEditor(null);
+$("kidCancel").onclick = () => hideEditor();
+$("kidDelete").onclick = () => {
+  const id = $("kidId").value;
+  state.kids = state.kids.filter((k) => k.id !== id);
+  if (state.activeId === id) state.activeId = state.kids[0]?.id || null;
+  saveState(); refreshAll(); renderKidList();
+  if (state.kids.length) hideEditor(); else showEditor(null);
+};
+$("studentForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const kid = {
+    id: $("kidId").value || (crypto.randomUUID?.() || String(Date.now())),
+    first: $("kidFirst").value.trim(),
+    last: $("kidLast").value.trim(),
+    grade: Number($("kidGrade").value),
+    sid: $("kidSid").value.trim(),
+  };
+  if (!kid.first || !kid.last || !SCHOOL.grades[kid.grade]) return;
+  const i = state.kids.findIndex((k) => k.id === kid.id);
+  if (i >= 0) state.kids[i] = kid; else state.kids.push(kid);
+  state.activeId = kid.id;
+  saveState(); refreshAll();
+  studentDlg.close();
+  const then = afterStudentSaved; afterStudentSaved = null;
+  then?.();
+});
+$("studentBtn").onclick = () => openStudents();
+
+// ---------- absence report ----------
+
+const absenceDlg = $("absenceDlg");
+const pad = (n) => String(n).padStart(2, "0");
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+const longDate = (v) => parseDate(v).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const shortDate = (v) => parseDate(v).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+function niceTime(v) {
+  if (!v) return "";
+  const [h, m] = v.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+}
+const absType = () => absenceDlg.querySelector('input[name="absType"]:checked').value;
+
+for (const r of SCHOOL.reasons) $("absReason").add(new Option(r, r));
+
+function buildNote() {
+  const kid = state.kids.find((k) => k.id === $("absKid").value) || activeKid();
+  const type = absType();
+  const date = $("absDate").value, end = $("absEnd").value, time = niceTime($("absTime").value);
+  const reason = $("absReason").value;
+  const parent = $("parentName").value.trim(), phone = $("parentPhone").value.trim();
+  const note = $("absNote").value.trim();
+  const full = `${kid.first} ${kid.last}`;
+  const ids = `grade ${kid.grade}${kid.sid ? `, student ID ${kid.sid}` : ""}`;
+  const multi = type === "absent" && end && end > date;
+  const when = multi ? `from ${longDate(date)} through ${longDate(end)}` : `on ${longDate(date)}`;
+
+  let line, subject, spoken;
+  if (type === "absent") {
+    line = `Please excuse ${full} (${ids}), who will be absent ${when}.`;
+    subject = `Absence: ${full}, grade ${kid.grade}, ${multi ? `${shortDate(date)} to ${shortDate(end)}` : shortDate(date)}`;
+    spoken = `${full}, grade ${kid.grade}, will be absent ${when}`;
+  } else if (type === "late") {
+    line = `${full} (${ids}) will arrive late ${when}${time ? `, at about ${time}` : ""}.`;
+    subject = `Late arrival: ${full}, grade ${kid.grade}, ${shortDate(date)}`;
+    spoken = `${full}, grade ${kid.grade}, will arrive late ${when}${time ? ` at about ${time}` : ""}`;
+  } else {
+    line = `I will pick up ${full} (${ids}) early ${when}${time ? `, at ${time}` : ""}.`;
+    subject = `Early pickup: ${full}, grade ${kid.grade}, ${shortDate(date)}${time ? ` ${time}` : ""}`;
+    spoken = `I'll be picking up ${full}, grade ${kid.grade}, early ${when}${time ? ` at ${time}` : ""}`;
+  }
+  const body = [
+    "Hello Terra Linda Attendance Office,",
+    "",
+    line,
+    `Reason: ${reason.toLowerCase()}.`,
+    ...(note ? ["", note] : []),
+    "",
+    "Thank you,",
+    parent || "[your name]",
+    `Parent/guardian of ${kid.first}`,
+    ...(phone ? [phone] : []),
+  ].join("\n");
+  const script = `This is ${parent || "[your name]"}, parent of ${kid.first}. ${spoken}. Reason: ${reason.toLowerCase()}.${kid.sid ? ` Student ID ${kid.sid}.` : ""}`;
+  return { subject, body, script, ready: Boolean(parent && date) };
+}
+
+function updateAbsence() {
+  const type = absType();
+  $("absenceTitle").textContent = { absent: "Report an absence", late: "Report a late arrival", early: "Arrange an early pickup" }[type];
+  $("absEndField").hidden = type !== "absent";
+  $("absTimeField").hidden = type === "absent";
+  $("absTimeLabel").textContent = type === "late" ? "Arrival time" : "Pickup time";
+  state.parent = { name: $("parentName").value.trim(), phone: $("parentPhone").value.trim() };
+  saveState();
+
+  const { subject, body, script, ready } = buildNote();
+  $("absPreview").textContent = `Subject: ${subject}\n\n${body}`;
+  const email = $("absEmail");
+  email.href = `mailto:${SCHOOL.attendance.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  email.setAttribute("aria-disabled", String(!ready));
+  $("absCall").href = `tel:+1${SCHOOL.attendance.phone.replace(/\D/g, "")}`;
+  $("absCall").textContent = `Call ${SCHOOL.attendance.phone}`;
+  $("absScript").innerHTML = `<strong>If you call, say:</strong> “${esc(script)}”`;
+  $("absWarn").hidden = true;
+}
+
+function openAbsence() {
+  if (!state.kids.length) return openStudents(true, openAbsence);
+  const sel = $("absKid");
+  sel.innerHTML = "";
+  for (const k of state.kids) sel.add(new Option(`${k.first} ${k.last} (${gradeInfo(k).label})`, k.id));
+  sel.value = activeKid().id;
+  $("absKidField").hidden = state.kids.length < 2;
+  $("absDate").value = isoDate(new Date());
+  $("absEnd").value = ""; $("absTime").value = ""; $("absNote").value = "";
+  $("parentName").value = state.parent?.name || "";
+  $("parentPhone").value = state.parent?.phone || "";
+  updateAbsence();
+  absenceDlg.showModal();
+  if (!$("parentName").value) $("parentName").focus();
+}
+
+$("absenceForm").addEventListener("input", updateAbsence);
+$("absenceForm").addEventListener("change", updateAbsence);
+$("absenceForm").addEventListener("submit", (e) => e.preventDefault());
+$("absEmail").addEventListener("click", (e) => {
+  if ($("absEmail").getAttribute("aria-disabled") === "true") {
+    e.preventDefault();
+    $("absWarn").textContent = "Add your name first, so the office knows who sent it.";
+    $("absWarn").hidden = false;
+    $("parentName").focus();
+  }
+});
+$("absCopy").onclick = async () => {
+  const { subject, body } = buildNote();
+  try {
+    await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+    $("absCopy").textContent = "Copied";
+  } catch {
+    $("absCopy").textContent = "Couldn't copy";
+  }
+  setTimeout(() => { $("absCopy").textContent = "Copy message"; }, 2000);
+};
+$("absenceBtn").onclick = openAbsence;
+
+// ---------- contacts ----------
+
+function openContacts() {
+  const rows = [];
+  for (const k of state.kids) {
+    const c = counselorFor(k.last);
+    if (c) rows.push({ label: `${k.first}'s counselor: ${c.name}`, detail: c.note || `Last names ${c.from} to ${c.to}`, email: c.email });
+  }
+  rows.push(...SCHOOL.contacts);
+  $("contactList").innerHTML = rows.map((r) => `
+    <div class="contact">
+      <span class="who"><strong>${esc(r.label)}</strong>${r.detail ? `<small>${esc(r.detail)}</small>` : ""}</span>
+      ${r.phone ? `<a href="tel:+1${esc(r.phone.replace(/\D/g, ""))}">${esc(r.phone)}</a>` : ""}
+      ${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""}
+      ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Open page</a>` : ""}
+    </div>`).join("");
+  $("contactsDlg").showModal();
+}
+$("contactsBtn").onclick = openContacts;
+
+for (const d of document.querySelectorAll("dialog")) {
+  d.querySelector("[data-close]").onclick = () => d.close();
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // click outside
+}
+
+function refreshAll() { refreshToolbar(); renderWelcome(); }
+refreshAll();
 
 fetch("/api/chat").then((r) => r.json()).then((info) => {
   if (info.crawledAt) {
@@ -156,7 +613,7 @@ async function ask(question) {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages: history, passcode }),
+      body: JSON.stringify({ messages: history, passcode, profile: profileForServer() }),
     });
     if (res.status === 401) {
       const code = prompt("This demo needs a passcode:");

@@ -22,7 +22,8 @@ short, complete, and link to the pages they came from.
    limited to that one website.
 
 ```
-public/index.html              the chat page (no build step)
+public/index.html              the chat page and parent tools (no build step)
+public/school.js               attendance, contacts, counselors, grade links (edit me)
 functions/api/chat.js          /api/chat on Cloudflare (streams the answer)
 lib/chat.mjs                   prompt, retrieval and Claude call
 lib/search.mjs                 keyword (BM25) search
@@ -35,6 +36,28 @@ The crawl runs during the Cloudflare build, and its result is bundled into the
 function, so nothing is read from disk while answering. The search index is
 built once when the function starts, which keeps each question well inside the
 free plan's 10 ms CPU limit per request.
+
+## Parent tools
+
+- **Saved students.** Parents add each child's name, grade (9 to 12) and,
+  optionally, student ID. This is stored only in the parent's browser
+  (localStorage). A family with several children switches between them from the
+  button under the header.
+- **Answers for their grade.** Each question sends just the grade and the
+  counselor's name (never the child's name or ID). The server favors website
+  passages about that grade (e.g. "sophomore", "Class of 2029") and asks Claude
+  to focus on what applies to that grade.
+- **Grade home screen.** Links and suggested questions for the grade, and the
+  child's counselor, matched by last name.
+- **Report absence.** Absent, arriving late or leaving early: the app writes the
+  note (student, grade, ID, date, time, reason) and opens it in the parent's
+  email app addressed to the attendance office, or calls the attendance line
+  with a short script to read. Nothing is sent or stored by the server.
+- **Contacts.** Attendance line, main office, counseling and the child's counselor.
+
+All of these come from `public/school.js`. Update it when phone numbers,
+counselor assignments (they change each school year) or links change, then
+redeploy. Nothing else needs changing.
 
 ## Deploy to Cloudflare Pages (free)
 

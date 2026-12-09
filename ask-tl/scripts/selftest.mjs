@@ -46,3 +46,9 @@ console.log("System prompt length:", captured.system[0].text.length, "chars");
 const turn = captured.messages.at(-1).content;
 console.log("Attached PDFs:", turn.filter((b) => b.type === "document").map((b) => b.source.url));
 console.log("User turn preview:\n" + turn.at(-1).text.slice(0, 600));
+
+// Grade-personalized request: only the grade and counselor reach the prompt.
+await answer([{ role: "user", content: "When is the PSAT?" }], () => {}, { kb, client: fake, settings: process.env, profile: { grade: 10, counselor: "Mr. Moore" } });
+const note = captured.messages.at(-1).content.at(-1).text.split("\n")[0];
+console.log("\nProfile note:", note.slice(0, 120) + "…");
+if (!/10th grader/.test(note)) { console.error("FAIL: grade note missing"); process.exitCode = 1; }

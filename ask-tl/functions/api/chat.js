@@ -1,6 +1,7 @@
 // Cloudflare Pages Function: /api/chat
 //   GET  returns index stats for the page footer
-//   POST { messages: [{ role, content }], passcode? } streams the answer
+//   POST { messages: [{ role, content }], passcode?,
+//          profile?: { grade: 9-12, counselor?: string } } streams the answer
 //        back as server-sent events.
 // Settings are Cloudflare environment variables (see README).
 
@@ -51,7 +52,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const work = (async () => {
     send({ type: "status", text: "Looking through the TL website…" });
     try {
-      await answer(body.messages, send, { kb, settings: env });
+      await answer(body.messages, send, { kb, settings: env, profile: body.profile });
     } finally {
       await writer.close().catch(() => {});
     }

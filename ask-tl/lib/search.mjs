@@ -93,9 +93,12 @@ export function expandQuery(query) {
   return { base: [...new Set(base)], all: [...new Set([...base, ...extra])] };
 }
 
-export function search(index, query, k = 8) {
+// `boost` is an optional list of extra words (e.g. "sophomore") that nudge
+// matching passages up the ranking. They never add a passage on their own.
+export function search(index, query, k = 8, { boost = "" } = {}) {
   const { chunks, lens, postings, avgLen, N } = index;
   const { base, all } = expandQuery(query);
+  const extra = [...new Set(tokenize(boost))].filter((t) => !all.includes(t));
   if (!all.length || !N) return [];
   const k1 = 1.4, b = 0.75;
   const score = new Float64Array(N);
@@ -113,6 +116,18 @@ export function search(index, query, k = 8) {
       if (score[i] === 0) touched.push(i);
       if (isBase) matched[i]++;
       score[i] += w * idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * lens[i]) / avgLen)));
+    }
+  }
+  // Boost words only add to passages that already matched the question.
+  for (const t of extra) {
+    const list = postings.get(t);
+    if (!list) continue;
+    const df = list.length / 2;
+    const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    for (let j = 0; j < list.length; j += 2) {
+      const i = list[j], f = list[j + 1];
+      if (score[i] === 0) continue;
+      score[i] += 0.35 * idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * lens[i]) / avgLen)));
     }
   }
   const scored = [];
